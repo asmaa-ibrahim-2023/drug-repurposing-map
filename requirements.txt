@@ -1,3 +1,7 @@
+polars>=1.0
+numpy>=1.26
 pandas>=2.0
-matplotlib>=3.7
-jupyter
+scipy>=1.11
+matplotlib>=3.8
+pyarrow>=15.0
+jupyter>=1.0

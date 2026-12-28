@@ -1,61 +1,70 @@
-# AI-Powered Drug Repurposing Map from Biomedical Literature
+# AETHER — Explainable drug repurposing on biomedical knowledge graphs
 
-CSAI 491 Senior Project · School of Information Technology · New Giza University
-Supervisor: Dr. Nehal Ali
+NGU CSAI 490 Senior Project I. Team: Asmaa Ibrahim (lead), Belal Ehab,
+Hana Nada, Kenzy Ahmed. Advisor: Dr. Nehal Ali.
 
-## Overview
+AETHER ranks already-approved drugs as repurposing candidates for diseases
+that have no recorded treatment, and shows the biological path behind every
+ranking. 15,532 of the 17,080 diseases in PrimeKG have no treatment recorded.
 
-Developing a new drug takes many years and is very costly. This project suggests existing drugs that could be repurposed to treat other diseases: if drug X is used for disease Y, can it treat disease Z? We build a drug repurposing map from a biomedical knowledge graph, predict new drug–disease links, and use explainable AI to justify each suggestion.
+PrimeKG is the benchmarking graph: it is widely published, so our numbers can
+be compared against the state of the art. OptimusKG (Scientific Data, 2026)
+is being introduced next; it carries a source reference on each relationship,
+which PrimeKG does not.
 
-Phase I uses **PrimeKG**, a knowledge graph linking drugs, diseases, genes and other biological entities, and covers all diseases.
+## Status
 
-## Team
+Defence II proof of concept. A path-based baseline runs end to end on PrimeKG
+and is evaluated against a popularity baseline under a leakage-safe protocol.
+The model that must beat these baselines is our next step.
 
-| Member | Role |
+## Repository layout
+
+| Path | What it does |
 | --- | --- |
-| Asmaa Ibrahim | Team leader |
-| Belal Ehab | |
-| Hana Ahmed | |
-| Kenzy Ahmed | |
+| `notebooks/01_meet_the_graphs.ipynb` | Loads and profiles PrimeKG and OptimusKG. Records decisions P1–P18. |
+| `notebooks/02_primekg_preprocessing.ipynb` | Collapses 8,100,498 stored rows into 4,050,249 canonical relationships, builds labels and both evaluation splits, runs 28 integrity and leakage checks. |
+| `notebooks/03_baselines_and_evaluation.ipynb` | Scores three ranking algorithms and writes the results table. |
+| `scripts/download_data.py` | Fetches PrimeKG into `data/`. |
+| `scripts/defence_ii_live_demo_cell.py` | Live demo: ranks candidates for one held-out disease and shows the shared proteins behind each. Paste as the last cell of notebook 03. |
+| `outputs/nb02/` | Written by notebook 02: manifest with the seed, the input SHA-256 and the 28 check results. |
+| `outputs/nb03/` | Written by notebook 03: results table and figures. |
+| `requirements.txt` | Pinned dependencies. |
 
-## Repository structure
+`data/` is gitignored; kg.csv is ~1 GB.
 
-```
-notebooks/
-  01_primekg_eda.ipynb   Dataset acquisition and initial exploratory analysis
-scripts/
-  download_data.py       Downloads PrimeKG into data/
-data/                    Downloaded data (not committed)
-requirements.txt         Python dependencies
-```
-
-## Setup
-
-**Google Colab (recommended):** open `notebooks/01_primekg_eda.ipynb` in Colab and choose Runtime → Run all. The notebook downloads the data itself.
-
-**Local:**
+## Running it
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts/download_data.py
-jupyter notebook notebooks/01_primekg_eda.ipynb
+jupyter notebook notebooks/
 ```
 
-PrimeKG is about 1 GB and is not stored in this repository.
+Run the notebooks in order: 01, then 02, then 03. Notebook 02 halts if any of
+its 28 integrity checks fails, so a completed run is itself the evidence that
+the graph and the splits are sound.
 
-## Dataset
+## Results
 
-Chandak, P., Huang, K., & Zitnik, M. (2023). Building a knowledge graph to enable precision medicine. *Scientific Data*, 10, 67. Data: [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/IXA7BM).
+Disease-holdout split, test partition, 7,957 candidate drugs.
 
-## Project status
+| Algorithm | Filtered MRR | Hits@10 | Macro Recall@50 |
+| --- | --- | --- | --- |
+| Random (computed analytically) | 0.0012 | 0.13% | 0.63% |
+| Drug popularity | 0.1272 | 14.78% | 25.87% |
+| Shared proteins | 0.0069 | 1.71% | 7.08% |
 
-- [x] Dataset identified and acquired
-- [x] Initial exploratory data analysis
-- [ ] Baseline drug–disease link prediction
-- [ ] Graph neural network model
-- [ ] Explainable AI module
-- [ ] Web application
+Popularity never looks at the disease and still beats the mechanism-based
+score. The reason is measurable: only 183 of 1,231 held-out drug–disease
+pairs share any protein at all, so for 85% of pairs the two-hop biological
+path is absent from the graph and the score is zero before any modelling
+choice is made. Among pairs that do share a protein, MRR rises to 0.0389.
+The scorer is not broken; the evidence is missing. That is what per-
+relationship provenance in OptimusKG is meant to address.
+
+## AI use
+
+Claude was used for code development and ChatGPT for technical review against
+the thesis and requirements. Every team member owns named files in this
+repository and can walk through them.

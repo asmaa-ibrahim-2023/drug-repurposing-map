@@ -1,6 +1,6 @@
 data/
-*.png
-__pycache__/
+*.csv.gz
+kg.csv
 .ipynb_checkpoints/
-.venv/
+__pycache__/
 .DS_Store
